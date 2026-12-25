@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chấm Công - Cơ Khí Phạm Tân</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>body{font-family:'Be Vietnam Pro',sans-serif;background:#eef2f7;color:#16283f}.navy{background:#0f294a}.btn{border-radius:14px;padding:12px 16px;font-weight:700}.inp{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:12px;background:#fff}.card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 2px 10px rgba(15,41,74,.08)}.tab{flex:1;padding:12px 4px;border-radius:14px;font-weight:800;background:#fff;border:1px solid #e2e8f0}.tab.on{background:#0f294a;color:#fff}.lvl{flex:1;padding:12px;border-radius:14px;font-weight:800;background:#fff;border:2px solid #e2e8f0}.lvl.on{background:#d92b2b;color:#fff;border-color:#d92b2b}@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(217,43,43,.55)}70%{box-shadow:0 0 0 26px rgba(217,43,43,0)}100%{box-shadow:0 0 0 0 rgba(217,43,43,0)}}.pulse{animation:pulse 1.8s infinite}</style></head>
+<body>
+<header class="navy text-white sticky top-0 z-20"><div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+<div><div class="font-black">CƠ KHÍ PHẠM TÂN</div><div id="sub" class="text-xs text-slate-300">Chấm công</div></div>
+<div class="flex items-center gap-2"><span id="sync" class="text-xs">●</span><button id="logout" class="hidden bg-red-600 px-3 py-2 rounded-xl text-sm font-bold" onclick="logout()">Đăng xuất</button></div></div></header>
+
+<main id="login" class="max-w-md mx-auto p-4 pt-10"><div class="card">
+<div class="text-center mb-5"><div class="w-16 h-16 mx-auto rounded-2xl bg-red-600 text-white flex items-center justify-center text-2xl font-black">PT</div>
+<h1 class="text-xl font-black mt-3">CƠ KHÍ PHẠM TÂN</h1><p class="text-sm text-slate-500">Hệ thống chấm công</p></div>
+<label class="text-sm font-bold">Tài khoản</label><input id="u" class="inp mt-1 mb-3" autocomplete="username">
+<label class="text-sm font-bold">Mật khẩu</label><input id="p" type="password" class="inp mt-1 mb-4" autocomplete="current-password">
+<button class="btn w-full navy text-white" onclick="login()">Đăng nhập</button>
+<p id="loginMsg" class="text-center text-sm mt-3 text-slate-500">Đang kết nối Firebase...</p></div></main>
+
+<main id="app" class="hidden max-w-3xl mx-auto p-3 pb-24"></main>
+
+<div id="modal" class="hidden fixed inset-0 z-50 bg-black/70 p-4 overflow-auto"><div class="max-w-md mx-auto bg-white rounded-2xl p-4">
+<p class="text-sm font-bold text-center mb-3">Trên iPhone: nhấn giữ vào ảnh rồi chọn Lưu vào Ảnh, hoặc bấm Chia sẻ / Lưu ảnh</p>
+<img id="reportImg" class="w-full border" alt="Báo cáo">
+<button class="btn w-full bg-red-600 text-white mt-3" onclick="shareImg()">Chia sẻ / Lưu ảnh</button>
+<button class="btn w-full bg-slate-200 mt-2" onclick="document.getElementById('modal').classList.add('hidden')">Đóng</button>
+</div></div>
+
+<script>
+const DB='https://cokhiphamtanchamcong-default-rtdb.asia-southeast1.firebasedatabase.app';
+const ROOT='chamcong_v2';
+let S={employees:{},attendance:{},advances:{}};let me=null,tab='home',lvl=1,empMonth=month(),admMonth=month(),admEmp='',attMonth=month(),editEmpId=null,editAttId=null,lastBlob=null,lastName='bao-cao.png';
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function today(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function month(){return today().slice(0,7)}function fmt(n){return Number(n||0).toLocaleString('vi-VN')+'đ'}
+function dmy(d){let[a,b,c]=d.split('-');return c+'/'+b+'/'+a}
+async function fb(path,method='GET',body){let r=await fetch(DB+'/'+ROOT+'/'+path+'.json',{method,headers:{'Content-Type':'application/json'},body:body!==undefined?JSON.stringify(body):undefined});if(!r.ok)throw new Error(r.status);return r.json()}
+async function load(){try{let d=await fb('');if(!d||!d.employees){S={employees:{e1:{name:'An',username:'an',password:'1234',wage:400000},e2:{name:'Ba',username:'ba',password:'1234',wage:400000},e3:{name:'Phương',username:'phuong',password:'1234',wage:400000}},attendance:{},advances:{}};await fb('','PUT',S)}else{S={employees:d.employees||{},attendance:d.attendance||{},advances:d.advances||{}}}$('sync').textContent='● Đã đồng bộ';$('loginMsg').textContent='Đã kết nối Firebase'}catch(e){$('sync').textContent='● Lỗi mạng';$('loginMsg').textContent='Chưa kết nối được Firebase, kiểm tra mạng rồi tải lại trang'}}
+async function save(){ $('sync').textContent='● Đang lưu...';await fb('','PUT',S);$('sync').textContent='● Đã đồng bộ'}
+function emps(){return Object.entries(S.employees).map(([id,v])=>({id,...v}))}
+function login(){let u=$('u').value.trim(),p=$('p').value;if(u==='phamtan'&&p==='123456'){me={role:'admin',name:'Admin'}}else{let e=emps().find(x=>x.username===u&&x.password===p);if(!e)return alert('Sai tài khoản hoặc mật khẩu');me={role:'emp',...e}}sessionStorage.setItem('me',JSON.stringify(me));enter()}
+function logout(){me=null;sessionStorage.removeItem('me');$('app').classList.add('hidden');$('login').classList.remove('hidden');$('logout').classList.add('hidden')}
+async function enter(){await load();if(me.role==='emp'){let e=S.employees[me.id];if(!e)return logout();me={role:'emp',id:me.id,...e}}$('login').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('sub').textContent=me.name+' • '+today().split('-').reverse().join('/');tab='home';render()}
+function attOf(id,m){return Object.entries(S.attendance).filter(([k,v])=>v.employeeId===id&&v.date.startsWith(m)).map(([id2,v])=>({id:id2,...v})).sort((a,b)=>a.date.localeCompare(b.date))}
+function advOf(id,m){return Object.entries(S.advances).filter(([k,v])=>v.employeeId===id&&v.date.startsWith(m)).map(([id2,v])=>({id:id2,...v})).sort((a,b)=>a.date.localeCompare(b.date))}
+function report(id,m){let e=S.employees[id],a=attOf(id,m),v=advOf(id,m),tot=a.reduce((s,x)=>s+ +x.value,0),adv=v.reduce((s,x)=>s+ +x.amount,0),pay=tot*(+e.wage||0);return{e,a,v,tot,adv,pay,remain:pay-adv}}
+function reportHTML(id,m){let r=report(id,m);return `<div class="card"><h3 class="font-black">Báo cáo ${esc(r.e.name)} - Tháng ${m.slice(5)}/${m.slice(0,4)}</h3>
+<p class="mt-2 font-bold">Ngày đi làm</p>${r.a.length?r.a.map(x=>`<div class="flex justify-between border-b py-2"><span>${dmy(x.date)}${x.by==='admin'?' <span class="text-red-600 text-xs font-bold">Admin chấm</span>':''}</span><b>${x.value==1.2?'Tăng ca 1.2':(+x.value).toFixed(1)}</b></div>`).join(''):'<p class="text-slate-500 py-2">Chưa có ngày chấm công</p>'}
+<p class="mt-3 font-bold">Tiền ứng</p>${r.v.length?r.v.map(x=>`<div class="flex justify-between border-b py-2"><span>${dmy(x.date)}</span><b>${fmt(x.amount)}</b></div>`).join(''):'<p class="text-slate-500 py-2">Chưa ứng</p>'}
+<div class="mt-3 space-y-1 font-bold"><div class="flex justify-between"><span>Tổng số công</span><span>${r.tot.toFixed(1)}</span></div>
+<div class="flex justify-between"><span>Tiền công</span><span>${fmt(r.pay)}</span></div>
+<div class="flex justify-between"><span>Đã ứng</span><span>${fmt(r.adv)}</span></div>
+<div class="flex justify-between text-red-600 text-lg"><span>Còn được nhận</span><span>${fmt(r.remain)}</span></div></div></div>`}
+function render(){me.role==='emp'?renderEmp():renderAdmin()}
+function tabs(list){return `<div class="flex gap-2 mb-3">${list.map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="tab='${k}';render()">${t}</button>`).join('')}</div>`}
+function renderEmp(){let h=tabs([['home','Trang chủ'],['adv','Ứng tiền'],['rep','Báo cáo']]);
+if(tab==='home'){let a=attOf(me.id,month()).find(x=>x.date===today());h+=`<div class="card text-center py-8"><p class="font-bold mb-5">${a?'Đã chấm hôm nay: '+(a.value==1.2?'Tăng ca 1.2':(+a.value).toFixed(1))+' công':'Chưa chấm công hôm nay'}</p>
+<button onclick="clock()" class="${a?'':'pulse'} w-44 h-44 rounded-full ${a?'bg-emerald-600':'bg-red-600'} text-white text-2xl font-black shadow-xl">⚡<br><span class="text-base">${a?'ĐÃ CHẤM':'CHẤM CÔNG'}</span></button>
+<div class="flex gap-2 mt-7">${[0.5,1,1.2].map(v=>`<button class="lvl ${lvl===v?'on':''}" onclick="if(!${a?'true':'false'}){lvl=${v};render()}" ${a?'disabled style="opacity:.45"':''}>${v===1.2?'Tăng ca 1.2':v.toFixed(1)}</button>`).join('')}</div>${a?'<p class="text-sm text-slate-500 mt-3">Đã chấm công hôm nay, không sửa được. Cần sửa liên hệ Admin.</p>':''}</div>`}
+if(tab==='adv'){let v=advOf(me.id,month());h+=`<div class="card"><h3 class="font-black">Tiền ứng tháng này</h3><p class="text-2xl font-black text-red-600 my-2">${fmt(v.reduce((s,x)=>s+ +x.amount,0))}</p>${v.length?v.map(x=>`<div class="flex justify-between border-b py-2"><span>${dmy(x.date)}</span><b>${fmt(x.amount)}</b></div>`).join(''):'<p class="text-slate-500">Chưa có khoản ứng nào</p>'}</div>`}
+if(tab==='rep'){h+=`<div class="card mb-3"><label class="font-bold text-sm">Chọn tháng</label><div class="flex gap-2 mt-1"><input id="em" type="month" class="inp" value="${empMonth}"><button class="btn navy text-white whitespace-nowrap" onclick="empMonth=document.getElementById('em').value;render()">Xem báo cáo</button></div></div>`+reportHTML(me.id,empMonth)+`<button class="btn w-full bg-red-600 text-white mt-3" onclick="makeImg('${me.id}','${empMonth}')">Tải ảnh báo cáo</button>`}
+$('app').innerHTML=h}
+async function clock(){let ex=Object.entries(S.attendance).find(([k,v])=>v.employeeId===me.id&&v.date===today());if(ex)return alert('Đã chấm công hôm nay, không sửa được. Cần sửa liên hệ Admin.');S.attendance['a'+Date.now()]={employeeId:me.id,date:today(),value:lvl,by:'emp'};await save();render()}
+function renderAdmin(){if(!admEmp||!S.employees[admEmp])admEmp=emps()[0]?.id||'';let h=tabs([['home','Trang chủ'],['emp','Nhân viên'],['att','Chấm công'],['adv','Ứng tiền'],['rep','Báo cáo']]);
+if(tab==='home'){let t=Object.values(S.attendance).filter(x=>x.date===today()).length;h+=`<div class="grid grid-cols-3 gap-2">${[['Đã chấm',t],['Chưa chấm',emps().length-t],['Tổng thợ',emps().length]].map(x=>`<div class="card text-center"><div class="text-2xl font-black">${x[1]}</div><div class="text-xs font-bold">${x[0]}</div></div>`).join('')}</div><div class="card mt-3"><h3 class="font-black mb-2">Nhân viên hôm nay</h3>${emps().map(e=>{let a=Object.values(S.attendance).find(x=>x.employeeId===e.id&&x.date===today());return `<div class="flex justify-between border-b py-2"><span>${esc(e.name)}</span><b class="${a?'text-emerald-600':'text-slate-400'}">${a?(+a.value).toFixed(1)+' công':'Chưa chấm'}</b></div>`}).join('')}</div>`}
+if(tab==='emp'){h+=`<button class="btn w-full bg-red-600 text-white mb-3" onclick="editEmpId='new';render()">+ Thêm nhân viên mới</button>`;
+if(editEmpId){let e=editEmpId==='new'?{name:'',username:'',password:'',wage:400000}:S.employees[editEmpId];h+=`<div class="card mb-3 space-y-2"><h3 class="font-black">${editEmpId==='new'?'Thêm nhân viên':'Sửa nhân viên'}</h3>
+<input id="en" class="inp" placeholder="Họ tên" value="${esc(e.name)}"><input id="eu" class="inp" placeholder="Tài khoản" value="${esc(e.username)}"><input id="ep" class="inp" placeholder="Mật khẩu" value="${esc(e.password)}"><input id="ew" type="number" class="inp" placeholder="Lương ngày" value="${e.wage}">
+<div class="flex gap-2"><button class="btn flex-1 navy text-white" onclick="saveEmp()">Lưu</button><button class="btn flex-1 bg-slate-200" onclick="editEmpId=null;render()">Hủy</button></div></div>`}
+h+=emps().map(e=>`<div class="card mb-2 flex items-center justify-between gap-2"><div><b>${esc(e.name)}</b><div class="text-xs text-slate-500">${esc(e.username)} • ${fmt(e.wage)}/ngày</div></div><div class="flex gap-1"><button class="btn bg-slate-200 !py-2" onclick="editEmpId='${e.id}';render()">Sửa</button><button class="btn bg-red-600 text-white !py-2" onclick="delEmp('${e.id}')">Xóa</button></div></div>`).join('')}
+if(tab==='att'){h+=`<div class="card mb-3 space-y-2"><h3 class="font-black">Admin chấm hộ</h3>
+<select id="ae" class="inp">${emps().map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select>
+<input id="ad" type="date" class="inp" value="${today()}">
+<div class="flex gap-2">${[0.5,1,1.2].map(v=>`<button class="lvl ${lvl===v?'on':''}" onclick="lvl=${v};render()">${v===1.2?'Tăng ca 1.2':v.toFixed(1)}</button>`).join('')}</div>
+<button class="btn w-full bg-red-600 text-white" onclick="adminClock()">Chấm công</button></div>
+<div class="card"><div class="flex gap-2 mb-2"><input id="am" type="month" class="inp" value="${attMonth}"><button class="btn navy text-white whitespace-nowrap" onclick="attMonth=document.getElementById('am').value;render()">Xem</button></div>
+${Object.entries(S.attendance).filter(([k,v])=>v.date.startsWith(attMonth)).sort((a,b)=>b[1].date.localeCompare(a[1].date)).map(([id,x])=>`<div class="border-b py-2"><div class="flex justify-between"><span><b>${esc(S.employees[x.employeeId]?.name||'')}</b> ${dmy(x.date)} ${x.by==='admin'?'<span class="text-red-600 text-xs font-bold">Admin chấm</span>':''}</span><b>${(+x.value).toFixed(1)}</b></div>
+<div class="flex gap-1 mt-1">${[0.5,1,1.2].map(v=>`<button class="btn bg-slate-100 !py-1 !px-3 text-sm" onclick="fixAtt('${id}',${v})">${v}</button>`).join('')}<button class="btn bg-red-600 text-white !py-1 !px-3 text-sm ml-auto" onclick="delAtt('${id}')">Xóa</button></div></div>`).join('')||'<p class="text-slate-500">Chưa có chấm công tháng này</p>'}</div>`}
+if(tab==='adv'){h+=`<div class="card mb-3 space-y-2"><h3 class="font-black">Ghi ứng tiền</h3><select id="ve" class="inp">${emps().map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select>
+<input id="vd" type="date" class="inp" value="${today()}"><input id="va" type="number" class="inp" placeholder="Số tiền ứng"><button class="btn w-full bg-red-600 text-white" onclick="addAdv()">Ghi ứng</button></div>
+<div class="card">${Object.entries(S.advances).sort((a,b)=>b[1].date.localeCompare(a[1].date)).slice(0,50).map(([id,x])=>`<div class="flex justify-between border-b py-2"><span><b>${esc(S.employees[x.employeeId]?.name||'')}</b> ${dmy(x.date)}</span><span><b>${fmt(x.amount)}</b> <button class="text-red-600 font-bold ml-2" onclick="delAdv('${id}')">Xóa</button></span></div>`).join('')||'Chưa có ứng'}</div>`}
+if(tab==='rep'){h+=`<div class="card mb-3 space-y-2"><select id="re" class="inp">${emps().map(e=>`<option value="${e.id}" ${e.id===admEmp?'selected':''}>${esc(e.name)}</option>`).join('')}</select>
+<div class="flex gap-2"><input id="rm" type="month" class="inp" value="${admMonth}"><button class="btn navy text-white whitespace-nowrap" onclick="admEmp=document.getElementById('re').value;admMonth=document.getElementById('rm').value;render()">Xem báo cáo</button></div></div>`;
+if(admEmp)h+=reportHTML(admEmp,admMonth)+`<div class="flex gap-2 mt-3"><button class="btn flex-1 bg-red-600 text-white" onclick="makeImg('${admEmp}','${admMonth}')">Tải ảnh báo cáo</button><button class="btn flex-1 navy text-white" onclick="copyZalo('${admEmp}','${admMonth}')">Sao chép gửi Zalo</button></div>`}
+$('app').innerHTML=h}
+async function saveEmp(){let name=$('en').value.trim(),username=$('eu').value.trim(),password=$('ep').value,wage=+$('ew').value||0;if(!name||!username||!password)return alert('Nhập đủ họ tên, tài khoản, mật khẩu');if(emps().some(e=>e.username===username&&e.id!==editEmpId))return alert('Tài khoản đã trùng');let id=editEmpId==='new'?'e'+Date.now():editEmpId;S.employees[id]={name,username,password,wage};editEmpId=null;await save();render()}
+async function delEmp(id){let e=S.employees[id];if(!confirm('Xóa nhân viên '+e.name+'?\nSẽ mất hết toàn bộ chấm công và ứng tiền, xóa sạch trên Firebase, không khôi phục được.'))return;delete S.employees[id];Object.keys(S.attendance).forEach(k=>{if(S.attendance[k].employeeId===id)delete S.attendance[k]});Object.keys(S.advances).forEach(k=>{if(S.advances[k].employeeId===id)delete S.advances[k]});await save();render()}
+async function adminClock(){let eid=$('ae').value,date=$('ad').value;let ex=Object.entries(S.attendance).find(([k,v])=>v.employeeId===eid&&v.date===date);let id=ex?ex[0]:'a'+Date.now();S.attendance[id]={employeeId:eid,date,value:lvl,by:'admin'};await save();attMonth=date.slice(0,7);render();alert('Đã chấm hộ '+lvl+' công')}
+async function fixAtt(id,v){S.attendance[id].value=v;await save();render()}
+async function delAtt(id){if(!confirm('Xóa lượt chấm này?'))return;delete S.attendance[id];await save();render()}
+async function addAdv(){let amount=+$('va').value;if(!amount)return alert('Nhập số tiền ứng');S.advances['v'+Date.now()]={employeeId:$('ve').value,date:$('vd').value,amount};await save();render()}
+async function delAdv(id){if(!confirm('Xóa khoản ứng này?'))return;delete S.advances[id];await save();render()}
+function zaloText(id,m){let r=report(id,m);return `BÁO CÁO CHẤM CÔNG - CƠ KHÍ PHẠM TÂN\nNhân viên: ${r.e.name}\nTháng: ${m.slice(5)}/${m.slice(0,4)}\nNgày đi làm:\n${r.a.map(x=>dmy(x.date)+': '+(x.value==1.2?'Tăng ca 1.2':(+x.value).toFixed(1))+' công').join('\n')||'Chưa có'}\nTổng số công: ${r.tot.toFixed(1)}\nTiền công: ${fmt(r.pay)}\nĐã ứng: ${fmt(r.adv)}\nCòn được nhận: ${fmt(r.remain)}`}
+async function copyZalo(id,m){try{await navigator.clipboard.writeText(zaloText(id,m));alert('Đã sao chép, dán vào Zalo để gửi')}catch(e){prompt('Sao chép nội dung này:',zaloText(id,m))}}
+function makeImg(id,m){let r=report(id,m),lines=[['BÁO CÁO CHẤM CÔNG',1],['CƠ KHÍ PHẠM TÂN',1],['Nhân viên: '+r.e.name,0],['Tháng: '+m.slice(5)+'/'+m.slice(0,4),0],['--- Ngày đi làm ---',1],...r.a.map(x=>[dmy(x.date)+'   '+(x.value==1.2?'Tăng ca 1.2':(+x.value).toFixed(1)+' công')+(x.by==='admin'?' (Admin chấm)':''),0]),['--- Tiền ứng ---',1],...(r.v.length?r.v.map(x=>[dmy(x.date)+'   '+fmt(x.amount),0]):[['Chưa ứng',0]]),['Tổng số công: '+r.tot.toFixed(1),1],['Tiền công: '+fmt(r.pay),0],['Đã ứng: '+fmt(r.adv),0],['Còn được nhận: '+fmt(r.remain),1]];
+let c=document.createElement('canvas');c.width=720;c.height=90+lines.length*42;let x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';lines.forEach((l,i)=>{x.font=(l[1]?'800 30px':'500 27px')+' Arial';x.fillText(l[0],36,64+i*42)});
+c.toBlob(b=>{lastBlob=b;lastName='bao-cao-'+r.e.username+'-'+m+'.png';$('reportImg').src=URL.createObjectURL(b);$('modal').classList.remove('hidden');
+let a=document.createElement('a');a.href=$('reportImg').src;a.download=lastName;if(!/iPhone|iPad/.test(navigator.userAgent))a.click()},'image/png')}
+async function shareImg(){if(!lastBlob)return;let f=new File([lastBlob],lastName,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Báo cáo chấm công'})}catch(e){}}else window.open(URL.createObjectURL(lastBlob),'_blank')}
+(async()=>{await load();let s=sessionStorage.getItem('me');if(s){me=JSON.parse(s);enter()}})();
+</script></body></html>
