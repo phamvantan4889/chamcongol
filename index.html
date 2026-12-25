@@ -3,7 +3,7 @@
 <title>Chấm Công - Cơ Khí Phạm Tân</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<style>body{font-family:'Be Vietnam Pro',sans-serif;background:#eef2f7;color:#16283f}.navy{background:#0f294a}.btn{border-radius:14px;padding:12px 16px;font-weight:700}.inp{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:12px;background:#fff}.card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 2px 10px rgba(15,41,74,.08)}.tab{flex:1;padding:12px 4px;border-radius:14px;font-weight:800;background:#fff;border:1px solid #e2e8f0}.tab.on{background:#0f294a;color:#fff}.lvl{flex:1;padding:12px;border-radius:14px;font-weight:800;background:#fff;border:2px solid #e2e8f0}.lvl.on{background:#d92b2b;color:#fff;border-color:#d92b2b}@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(217,43,43,.55)}70%{box-shadow:0 0 0 26px rgba(217,43,43,0)}100%{box-shadow:0 0 0 0 rgba(217,43,43,0)}}.pulse{animation:pulse 1.8s infinite}</style></head>
+<style>body{font-family:'Be Vietnam Pro',sans-serif;background:#eef2f7;color:#16283f}.navy{background:#0f294a}.btn{border-radius:14px;padding:12px 16px;font-weight:700}.inp{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:12px;background:#fff}.card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 2px 10px rgba(15,41,74,.08)}.tab{flex:1 1 28%;padding:12px 4px;border-radius:14px;font-weight:800;background:#fff;border:1px solid #e2e8f0}.tab.on{background:#0f294a;color:#fff}.tab.blink{animation:notiBlink .7s infinite}@keyframes notiBlink{0%,100%{background:#dc2626;color:#fff;transform:scale(1)}50%{background:#fde68a;color:#991b1b;transform:scale(1.05)}}.lvl{flex:1;padding:12px;border-radius:14px;font-weight:800;background:#fff;border:2px solid #e2e8f0}.lvl.on{background:#d92b2b;color:#fff;border-color:#d92b2b}@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(217,43,43,.55)}70%{box-shadow:0 0 0 26px rgba(217,43,43,0)}100%{box-shadow:0 0 0 0 rgba(217,43,43,0)}}.pulse{animation:pulse 1.8s infinite}</style></head>
 <body>
 <header class="navy text-white sticky top-0 z-20"><div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
 <div><div class="font-black">CƠ KHÍ PHẠM TÂN</div><div id="sub" class="text-xs text-slate-300">Chấm công</div></div>
@@ -29,13 +29,13 @@
 <script>
 const DB='https://cokhiphamtanchamcong-default-rtdb.asia-southeast1.firebasedatabase.app';
 const ROOT='chamcong_v2';
-let S={employees:{},attendance:{},advances:{}};let me=null,tab='home',lvl=1,empMonth=month(),repYear=today().slice(0,4),admYear=today().slice(0,4),admMonth=month(),admEmp='',attMonth=month(),attEmp='',editEmpId=null,editAttId=null,lastBlob=null,lastName='bao-cao.png';
+let S={employees:{},attendance:{},advances:{},utilities:{},notifications:{}};let me=null,tab='home',lvl=1,empMonth=month(),repYear=today().slice(0,4),admYear=today().slice(0,4),admMonth=month(),admEmp='',attMonth=month(),attEmp='',editEmpId=null,editAttId=null,editUtilId=null,openUtilId=null,pageUtilSig=null,lastBlob=null,lastName='bao-cao.png';
 const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function today(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function month(){return today().slice(0,7)}function fmt(n){return Number(n||0).toLocaleString('vi-VN')+'đ'}
 function dmy(d){let[a,b,c]=d.split('-');return c+'/'+b+'/'+a}
 async function fb(path,method='GET',body){let r=await fetch(DB+'/'+ROOT+'/'+path+'.json',{method,headers:{'Content-Type':'application/json'},body:body!==undefined?JSON.stringify(body):undefined});if(!r.ok)throw new Error(r.status);return r.json()}
-async function load(){try{let d=await fb('');if(!d||!d.employees){S={employees:{e1:{name:'An',username:'an',password:'1234',wage:400000},e2:{name:'Ba',username:'ba',password:'1234',wage:400000},e3:{name:'Phương',username:'phuong',password:'1234',wage:400000}},attendance:{},advances:{}};await fb('','PUT',S)}else{S={employees:d.employees||{},attendance:d.attendance||{},advances:d.advances||{}}}$('sync').textContent='● Đã đồng bộ';$('loginMsg').textContent='Đã kết nối Firebase'}catch(e){$('sync').textContent='● Lỗi mạng';$('loginMsg').textContent='Chưa kết nối được Firebase, kiểm tra mạng rồi tải lại trang'}}
+async function load(){try{let d=await fb('');if(!d||!d.employees){S={employees:{e1:{name:'An',username:'an',password:'1234',wage:400000},e2:{name:'Ba',username:'ba',password:'1234',wage:400000},e3:{name:'Phương',username:'phuong',password:'1234',wage:400000}},attendance:{},advances:{},utilities:{},notifications:{}};await fb('','PUT',S)}else{S={employees:d.employees||{},attendance:d.attendance||{},advances:d.advances||{},utilities:d.utilities||{},notifications:d.notifications||{}}}$('sync').textContent='● Đã đồng bộ';$('loginMsg').textContent='Đã kết nối Firebase'}catch(e){$('sync').textContent='● Lỗi mạng';$('loginMsg').textContent='Chưa kết nối được Firebase, kiểm tra mạng rồi tải lại trang'}}
 async function save(){ $('sync').textContent='● Đang lưu...';await fb('','PUT',S);$('sync').textContent='● Đã đồng bộ'}
 function emps(){return Object.entries(S.employees).map(([id,v])=>({id,...v}))}
 function login(){let u=$('u').value.trim(),p=$('p').value;if(u==='phamtan'&&p==='123456'){me={role:'admin',name:'Admin'}}else{let e=emps().find(x=>x.username===u&&x.password===p);if(!e)return alert('Sai tài khoản hoặc mật khẩu');me={role:'emp',...e}}sessionStorage.setItem('me',JSON.stringify(me));enter()}
@@ -52,8 +52,8 @@ function reportHTML(id,m){let r=report(id,m);return `<div class="card"><h3 class
 <div class="flex justify-between"><span>Đã ứng</span><span>${fmt(r.adv)}</span></div>
 <div class="flex justify-between text-red-600 text-lg"><span>Còn được nhận</span><span>${fmt(r.remain)}</span></div></div></div>`}
 async function refresh(){await load();if(me&&me.role==='emp'){let e=S.employees[me.id];if(e)me={role:'emp',id:me.id,...e}}render()}
-function render(){me.role==='emp'?renderEmp():renderAdmin()}
-function tabs(list){return `<div class="flex gap-2 mb-3">${list.map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="tab='${k}';refresh()">${t}</button>`).join('')}</div>`}
+function render(){if(me.role==='emp'&&tab==='util')tab='home';me.role==='emp'?renderEmp():renderAdmin();applyPageUtils()}
+function tabs(list){return `<div class="flex flex-wrap gap-2 mb-3">${list.map(([k,t])=>`<button class="tab ${tab===k?'on':''} ${k==='noti'&&typeof unreadNoti==='function'&&unreadNoti()>0?'blink':''}" onclick="tab='${k}';refresh()">${t}</button>`).join('')}</div>`}
 function yearHTML(id,y){let e=S.employees[id];let rows=[];let T={tot:0,pay:0,adv:0,remain:0};
 for(let i=1;i<=12;i++){let m=y+'-'+String(i).padStart(2,'0');let r=report(id,m);rows.push({i,...r});T.tot+=r.tot;T.pay+=r.pay;T.adv+=r.adv;T.remain+=r.remain}
 return `<div class="card mt-3"><h3 class="font-black">Báo cáo cả năm ${y} - ${esc(e.name)}</h3>
@@ -64,7 +64,8 @@ return `<div class="card mt-3"><h3 class="font-black">Báo cáo cả năm ${y} -
 <div class="bg-emerald-50 rounded-2xl p-3 text-center"><div class="text-base font-black text-emerald-700">${fmt(T.remain)}</div><div class="text-xs font-bold">Còn được nhận</div></div></div>
 <p class="font-bold mt-4 mb-1">Chi tiết từng tháng</p>
 ${rows.map(r=>`<div class="flex justify-between border-b py-2 text-sm"><span><b>Tháng ${r.i}</b></span><span>${r.tot.toFixed(1)} công</span><span>Ứng ${fmt(r.adv)}</span><b>${fmt(r.remain)}</b></div>`).join('')}</div>`}
-function renderEmp(){let h=tabs([['home','Trang chủ'],['adv','Ứng tiền'],['rep','Báo cáo']]);
+function renderEmp(){let h=tabs([['home','Trang chủ'],['adv','Ứng tiền'],['rep','Báo cáo'],['noti','Thông báo'+(unreadNoti()? ' ('+unreadNoti()+')':'')]]);
+if(tab==='noti')h+=notifHTML(false);
 if(tab==='home'){let a=attOf(me.id,month()).find(x=>x.date===today());h+=`<div class="card text-center py-8"><p class="font-bold mb-5">${a?'Đã chấm hôm nay: '+(a.value==1.2?'Tăng ca 1.2':(+a.value).toFixed(1))+' công':'Chưa chấm công hôm nay'}</p>
 <button onclick="clock()" class="${a?'':'pulse'} w-44 h-44 rounded-full ${a?'bg-emerald-600':'bg-red-600'} text-white text-2xl font-black shadow-xl">⚡<br><span class="text-base">${a?'ĐÃ CHẤM':'CHẤM CÔNG'}</span></button>
 <div class="flex gap-2 mt-7">${[0.5,1,1.2].map(v=>`<button class="lvl ${lvl===v?'on':''}" onclick="lvl=${v};render()">${v===1.2?'Tăng ca 1.2':v.toFixed(1)}</button>`).join('')}</div></div>`}
@@ -72,7 +73,9 @@ if(tab==='adv'){let v=Object.entries(S.advances).filter(([k,x])=>x.employeeId===
 if(tab==='rep'){h+=`<div class="card mb-3"><label class="font-bold text-sm">Chọn tháng</label><div class="flex gap-2 mt-1"><input id="em" type="month" class="inp" value="${empMonth}"><button class="btn navy text-white whitespace-nowrap" onclick="empMonth=document.getElementById('em').value;render()">Xem báo cáo</button></div></div>`+reportHTML(me.id,empMonth)+`<button class="btn w-full bg-red-600 text-white mt-3" onclick="makeImg('${me.id}','${empMonth}')">Tải ảnh báo cáo</button><div class="card mt-3"><label class="font-bold text-sm">Báo cáo cả năm - chọn năm</label><div class="flex gap-2 mt-1"><input id="ey" type="number" class="inp" value="${repYear}"><button class="btn navy text-white whitespace-nowrap" onclick="repYear=document.getElementById('ey').value;render()">Xem cả năm</button></div></div>`+yearHTML(me.id,repYear)}
 $('app').innerHTML=h}
 async function clock(){let ex=Object.entries(S.attendance).find(([k,v])=>v.employeeId===me.id&&v.date===today());if(ex)return alert('Đã chấm công hôm nay, không sửa được. Cần sửa liên hệ Admin.');S.attendance['a'+Date.now()]={employeeId:me.id,date:today(),value:lvl,by:'emp'};await save();render()}
-function renderAdmin(){if(!admEmp||!S.employees[admEmp])admEmp=emps()[0]?.id||'';let h=tabs([['home','Trang chủ'],['emp','Nhân viên'],['att','Chấm công'],['adv','Ứng tiền'],['rep','Báo cáo']]);
+function renderAdmin(){if(!admEmp||!S.employees[admEmp])admEmp=emps()[0]?.id||'';let h=tabs([['home','Trang chủ'],['emp','Nhân viên'],['att','Chấm công'],['adv','Ứng tiền'],['rep','Báo cáo'],['noti','Thông báo'],['util','Tiện ích']]);
+if(tab==='noti')h+=notifHTML(true);
+if(tab==='util')h+=utilHTML(true);
 if(tab==='home'){let t=Object.values(S.attendance).filter(x=>x.date===today()).length;h+=`<div class="grid grid-cols-3 gap-2">${[['Đã chấm',t],['Chưa chấm',emps().length-t],['Tổng thợ',emps().length]].map(x=>`<div class="card text-center"><div class="text-2xl font-black">${x[1]}</div><div class="text-xs font-bold">${x[0]}</div></div>`).join('')}</div><div class="card mt-3"><h3 class="font-black mb-2">Nhân viên hôm nay</h3>${emps().map(e=>{let a=Object.values(S.attendance).find(x=>x.employeeId===e.id&&x.date===today());return `<div class="flex justify-between border-b py-2"><span>${esc(e.name)}</span><b class="${a?'text-emerald-600':'text-slate-400'}">${a?(+a.value).toFixed(1)+' công':'Chưa chấm'}</b></div>`}).join('')}</div>`}
 if(tab==='emp'){h+=`<button class="btn w-full bg-red-600 text-white mb-3" onclick="editEmpId='new';render()">+ Thêm nhân viên mới</button>`;
 if(editEmpId){let e=editEmpId==='new'?{name:'',username:'',password:'',wage:400000}:S.employees[editEmpId];h+=`<div class="card mb-3 space-y-2"><h3 class="font-black">${editEmpId==='new'?'Thêm nhân viên':'Sửa nhân viên'}</h3>
@@ -96,6 +99,56 @@ if(tab==='rep'){h+=`<div class="card mb-3 space-y-2"><select id="re" class="inp"
 <div class="flex gap-2"><input id="rm" type="month" class="inp" value="${admMonth}"><button class="btn navy text-white whitespace-nowrap" onclick="admEmp=document.getElementById('re').value;admMonth=document.getElementById('rm').value;render()">Xem báo cáo</button></div></div>`;
 if(admEmp)h+=reportHTML(admEmp,admMonth)+`<div class="flex gap-2 mt-3"><button class="btn flex-1 bg-red-600 text-white" onclick="makeImg('${admEmp}','${admMonth}')">Tải ảnh báo cáo</button><button class="btn flex-1 navy text-white" onclick="copyZalo('${admEmp}','${admMonth}')">Sao chép gửi Zalo</button></div><div class="card mt-3"><label class="font-bold text-sm">Báo cáo cả năm - chọn năm</label><div class="flex gap-2 mt-1"><input id="ay" type="number" class="inp" value="${admYear}"><button class="btn navy text-white whitespace-nowrap" onclick="admYear=document.getElementById('ay').value;render()">Xem cả năm</button></div></div>`+yearHTML(admEmp,admYear)}
 $('app').innerHTML=h}
+
+function utils(){return Object.entries(S.utilities||{}).map(([id,v])=>({id,...v})).sort((a,b)=>(a.created||0)-(b.created||0))}
+function utilHTML(isAdmin){
+ if(openUtilId){let u=(S.utilities||{})[openUtilId];if(u)return `<button class="btn bg-slate-200 mb-3" onclick="openUtilId=null;render()">← Quay lại</button><div class="card" style="padding:8px"><h3 class="font-black" style="padding:4px 8px">${esc(u.name)}</h3><iframe sandbox="allow-scripts allow-modals allow-popups" style="width:100%;height:75vh;border:0;border-radius:12px;background:#fff" srcdoc="${esc(u.code||'')}"></iframe></div>`;openUtilId=null}
+ let list=utils().filter(u=>isAdmin||u.showEmp),h='';
+ if(isAdmin){h+=`<button class="btn w-full bg-red-600 text-white mb-3" onclick="editUtilId='new';render()">+ Thêm tiện ích</button>`;
+  if(editUtilId){let u=editUtilId==='new'?{name:'',code:'',showEmp:true,mode:'page'}:S.utilities[editUtilId];
+   h+=`<div class="card mb-3 space-y-2"><h3 class="font-black">${editUtilId==='new'?'Thêm tiện ích':'Sửa tiện ích'}</h3><input id="un" class="inp" placeholder="Tên tiện ích" value="${esc(u.name)}"><select id="um" class="inp"><option value="page" ${u.mode!=='open'?'selected':''}>Hiện luôn trên web (background, banner, hoa rơi)</option><option value="open" ${u.mode==='open'?'selected':''}>Bấm Mở mới xem</option></select><textarea id="uc" class="inp" rows="12" placeholder="Dán code background HTML / CSS / JS vào đây, sửa trực tiếp tại đây" style="font-family:monospace;font-size:13px">${esc(u.code||'')}</textarea><label class="flex items-center gap-2 font-bold text-sm"><input id="us" type="checkbox" ${u.showEmp?'checked':''} class="w-5 h-5"> Hiển thị cho nhân viên</label><div class="flex gap-2"><button class="btn flex-1 navy text-white" onclick="saveUtil()">Lưu tiện ích</button><button class="btn flex-1 bg-slate-200" onclick="editUtilId=null;render()">Hủy</button></div></div>`}}
+ h+=list.length?list.map(u=>`<div class="card mb-2"><div class="flex items-center justify-between gap-2"><div><b>${esc(u.name)}</b>${isAdmin?`<div class="text-xs font-bold text-red-600">${u.mode==='page'?'Hiện luôn trên web':'Bấm mở xem'}${u.on===false?' • Đang tắt':''}</div><div class="text-xs font-bold ${u.showEmp?'text-emerald-600':'text-slate-400'}">${u.showEmp?'Đang hiện cho nhân viên':'Đang ẩn với nhân viên'}</div>`:''}</div>${u.mode==='page'?'<span class="text-xs font-black text-emerald-600">Đang hiện trên web</span>':`<button class="btn navy text-white" style="padding:8px 16px" onclick="openUtilId='${u.id}';render()">Mở</button>`}</div>${isAdmin?`<div class="flex gap-1 mt-2"><button class="btn flex-1 bg-slate-200 text-sm" style="padding:8px" onclick="toggleUtil('${u.id}')">${u.showEmp?'Ẩn':'Hiện'} cho NV</button><button class="btn flex-1 bg-slate-200 text-sm" style="padding:8px" onclick="toggleUtilOn('${u.id}')">${u.on===false?'Bật':'Tắt'}</button><button class="btn flex-1 bg-slate-200 text-sm" style="padding:8px" onclick="editUtilId='${u.id}';render()">Sửa</button><button class="btn flex-1 bg-red-600 text-white text-sm" style="padding:8px" onclick="delUtil('${u.id}')">Xóa</button></div>`:''}</div>`).join(''):'<div class="card text-slate-500">Chưa có tiện ích nào</div>';
+ return h}
+async function saveUtil(){let name=$('un').value.trim(),code=$('uc').value;if(!name)return alert('Nhập tên tiện ích');if(!code.trim())return alert('Dán code vào ô lớn');S.utilities=S.utilities||{};let id=editUtilId==='new'?'u'+Date.now():editUtilId,old=S.utilities[id]||{};S.utilities[id]={name,code,showEmp:$('us').checked,mode:$('um').value,on:old.on!==false,created:old.created||Date.now()};editUtilId=null;await save();render()}
+async function toggleUtil(id){S.utilities[id].showEmp=!S.utilities[id].showEmp;await save();render()}
+async function delUtil(id){if(!confirm('Xóa tiện ích '+S.utilities[id].name+'?'))return;delete S.utilities[id];if(openUtilId===id)openUtilId=null;await save();render()}
+
+async function toggleUtilOn(id){S.utilities[id].on=S.utilities[id].on===false?true:false;await save();render()}
+function applyPageUtils(){
+ let list=utils().filter(u=>u.mode==='page'&&u.on!==false&&(me.role==='admin'||u.showEmp));
+ let sig=list.map(u=>u.id+':'+(u.code||'')).join('|');
+ if(sig===pageUtilSig)return;pageUtilSig=sig;
+ document.querySelectorAll('[data-page-util]').forEach(e=>e.remove());
+ if(!list.length)return;
+ let box=document.createElement('div');box.setAttribute('data-page-util','1');
+ let header=document.querySelector('header');header.parentNode.insertBefore(box,header.nextSibling);
+ list.forEach(u=>{
+  let code=u.code||'',scripts=[];
+  if(/<html|<body/i.test(code)){let d=new DOMParser().parseFromString(code,'text/html');
+   d.querySelectorAll('style').forEach(s=>{let st=document.createElement('style');st.setAttribute('data-page-util','1');st.textContent=s.textContent.replace(/(^|\})\s*\*\s*\{[^}]*\}/g,'$1');document.head.appendChild(st)});
+   d.querySelectorAll('script').forEach(s=>{scripts.push(s.textContent);s.remove()});
+   box.innerHTML+=d.body.innerHTML;
+  }else{
+   let tmp=document.createElement('div');tmp.innerHTML=code;
+   tmp.querySelectorAll('script').forEach(s=>{scripts.push(s.textContent);s.remove()});
+   box.innerHTML+=tmp.innerHTML;
+  }
+  scripts.forEach(js=>{let before=new Set(document.body.children);try{(0,eval)(js)}catch(e){console.warn('Tiện ích lỗi:',u.name,e)}[...document.body.children].forEach(e=>{if(!before.has(e))e.setAttribute('data-page-util','1')})});
+ });
+}
+function notifs(){return Object.entries(S.notifications||{}).map(([id,v])=>({id,...v})).sort((a,b)=>(b.created||0)-(a.created||0))}
+function unreadNoti(){if(!me||me.role!=='emp')return 0;return notifs().filter(n=>!(n.readBy||{})[me.id]).length}
+function notifHTML(isAdmin){
+ let h='';
+ if(isAdmin)h+=`<div class="card mb-3 space-y-2"><h3 class="font-black">Tạo thông báo cho nhân viên</h3><input id="nt" class="inp" placeholder="Tiêu đề thông báo"><textarea id="nb" class="inp" rows="4" placeholder="Nội dung thông báo"></textarea><button class="btn w-full bg-red-600 text-white" onclick="saveNotif()">Gửi thông báo</button></div>`;
+ if(!isAdmin&&unreadNoti())h+=`<button class="btn w-full navy text-white mb-3" onclick="markAllRead()">Đánh dấu đã đọc tất cả (${unreadNoti()})</button>`;
+ let list=notifs();
+ h+=list.length?list.map(n=>{let read=isAdmin||(n.readBy||{})[me.id];let readCount=Object.keys(n.readBy||{}).length;
+  return `<div class="card mb-2" style="${read?'':'border:2px solid #dc2626'}"><div class="flex justify-between gap-2"><b>${esc(n.title)}</b>${read?'':'<span class="text-xs font-black text-white bg-red-600 rounded-full px-2 py-1 whitespace-nowrap">Chưa đọc</span>'}</div><div class="text-xs text-slate-500 mt-1">${new Date(n.created||Date.now()).toLocaleString('vi-VN')}${isAdmin?' • '+readCount+'/'+emps().length+' NV đã đọc':''}</div><p class="mt-2 whitespace-pre-wrap">${esc(n.body)}</p>${isAdmin?`<button class="btn bg-red-600 text-white text-sm mt-2" style="padding:8px 14px" onclick="delNotif('${n.id}')">Xóa thông báo</button>`:''}</div>`}).join(''):'<div class="card text-slate-500">Chưa có thông báo nào</div>';
+ return h}
+async function saveNotif(){let title=$('nt').value.trim(),body=$('nb').value.trim();if(!title)return alert('Nhập tiêu đề thông báo');if(!body)return alert('Nhập nội dung thông báo');S.notifications=S.notifications||{};S.notifications['n'+Date.now()]={title,body,created:Date.now(),readBy:{}};await save();render();alert('Đã gửi thông báo cho nhân viên')}
+async function delNotif(id){if(!confirm('Xóa thông báo này?'))return;delete S.notifications[id];await save();render()}
+async function markAllRead(){notifs().forEach(n=>{S.notifications[n.id].readBy=S.notifications[n.id].readBy||{};S.notifications[n.id].readBy[me.id]=true});await save();render()}
 async function saveEmp(){let name=$('en').value.trim(),username=$('eu').value.trim(),password=$('ep').value,wage=+$('ew').value||0;if(!name||!username||!password)return alert('Nhập đủ họ tên, tài khoản, mật khẩu');if(emps().some(e=>e.username===username&&e.id!==editEmpId))return alert('Tài khoản đã trùng');let id=editEmpId==='new'?'e'+Date.now():editEmpId;S.employees[id]={name,username,password,wage};editEmpId=null;await save();render()}
 async function delEmp(id){let e=S.employees[id];if(!confirm('Xóa nhân viên '+e.name+'?\nSẽ mất hết toàn bộ chấm công và ứng tiền, xóa sạch trên Firebase, không khôi phục được.'))return;delete S.employees[id];Object.keys(S.attendance).forEach(k=>{if(S.attendance[k].employeeId===id)delete S.attendance[k]});Object.keys(S.advances).forEach(k=>{if(S.advances[k].employeeId===id)delete S.advances[k]});await save();render()}
 async function adminClock(){let eid=$('ae').value,date=$('ad').value;let ex=Object.entries(S.attendance).find(([k,v])=>v.employeeId===eid&&v.date===date);let id=ex?ex[0]:'a'+Date.now();S.attendance[id]={employeeId:eid,date,value:lvl,by:'admin'};await save();attEmp=eid;attMonth=date.slice(0,7);render();alert('Đã chấm hộ '+lvl+' công')}
